@@ -11,7 +11,7 @@ import json,time, traceback
 import uuid,requests
 from Graph.state import AgentState
 from Services.guardrail import guard
-from Services.llm import vector_store,low_tier,reranker#,kgraph
+from Services.llm import vector_store,low_tier,reranker,kgraph
 from Services.llm_retry import invoke_llm_with_retry
 from Utils.dashboard import update_dashboard
 from Utils.prompts import System_prompt_for_query_rewrite,System_prompt_for_Guardrails_2,System_prompt_for_insights
