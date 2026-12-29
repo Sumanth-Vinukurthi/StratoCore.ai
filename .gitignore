@@ -1,0 +1,23 @@
+# Environment & secrets
+.env
+.env.*
+*.env
+!.env.example
+
+# Python virtual environments & cache
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Local databases & logs
+chroma_db/
+*.log
+.DS_Store

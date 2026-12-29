@@ -2,24 +2,14 @@ import traceback
 import truststore
 from Utils.dashboard import update_dashboard
 truststore.inject_into_ssl()
-import fitz
-import io
-import os,time,pickle
+import fitz,os,io,uuid
 from pathlib import Path
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-import uuid 
 from PIL import Image
-from paddleocr import PaddleOCR
 import numpy as np
 from langchain_core.documents import Document
-from Services.llm import vector_store,kgraph,ocr
-from langchain_community.document_loaders import PyPDFLoader
-import os,time,pickle
-from langchain_community.retrievers import BM25Retriever
-import re
-import xml.etree.ElementTree as ET
-from datetime import datetime
+from Services.llm import vector_store,ocr#kgraph
 import pandas as pd
 from Services.guardrail import guard
 
@@ -546,8 +536,8 @@ def ingest_graph_rag(file_path:Path):
         MERGE (fe)-[:RESOLVED_BY]->(m)
         """
     
-        for stmt in CONSTRAINTS:
-            kgraph.query(stmt)
+        # for stmt in CONSTRAINTS:
+        #     kgraph.query(stmt)
     
         file_name = file_path.name.lower()
     
@@ -574,13 +564,13 @@ def ingest_graph_rag(file_path:Path):
         else:
             df = pd.read_csv(file_path)
     
-        kgraph.query(
-            query,
-            {
-                "rows": df.to_dict("records"),
-                "file_name": file_path.name
-            }
-        )
+        # kgraph.query(
+        #     query,
+        #     {
+        #         "rows": df.to_dict("records"),
+        #         "file_name": file_path.name
+        #     }
+        # )
     
         print(f"{file_path.name} ingested success")
         return "success"

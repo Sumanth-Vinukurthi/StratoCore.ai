@@ -69,11 +69,11 @@ class ExtractedEntities(BaseModel):
         )
     )
 
-    rewritten_query: Optional[str] = Field(
-        default=None,
-        description=(
-            "Self-contained query for retrieval when the latest query "
-            "cannot be answered from recent conversation and sufficient "
-            "information is available to perform retrieval."
-        )
-    )
+    # rewritten_query: Optional[str] = Field(
+    #     default=None,
+    #     description=(
+    #         "Self-contained query for retrieval when the latest query "
+    #         "cannot be answered from recent conversation and sufficient "
+    #         "information is available to perform retrieval."
+    #     )
+    # )

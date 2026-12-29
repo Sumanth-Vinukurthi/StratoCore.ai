@@ -15,7 +15,6 @@ SessionLocal = sessionmaker(bind=engine)
 class Base(DeclarativeBase):
     pass
 
-#
 
 class User(Base):
     __tablename__ = "users"
@@ -92,6 +91,7 @@ def get_db_dependency():
 
     finally:
         db.close()
+
 
 def update_tokens(token_usage,db,current_user):
     

@@ -23,6 +23,30 @@ def calculate_token_cost(model_name,input_tokens,output_tokens):
     "azure/genailab-maas-gpt-4.1": {
         "input": 2.00,
         "output": 8.00
+    },
+    "gemini-2.5-flash-lite": {
+        "input": 0.10,
+        "output": 0.40
+    },
+    "gemini-2.5-flash": {
+        "input": 0.30,
+        "output": 1.20
+    },
+    "gemini-2.5-pro": {
+        "input": 1.25,
+        "output": 10.00
+    },
+    "gemini-3.8-flash": {
+        "input": 0.75,
+        "output": 3.75
+    },
+    "gemini-3.5-flash-lite": {
+        "input": 0.25,
+        "output": 1.50
+    },
+    "gemini-3.1-pro-preview": {
+        "input": 2.00,
+        "output": 12.00
     }}
     
     pricing = MODEL_PRICING[model_name]
@@ -78,7 +102,7 @@ def invoke_llm_with_retry(messages,node=None,llm=None,retries=3,delay=1):
             # COST
             # --------------------------------------------
 
-            model_name = current_llm.model_name
+            model_name = current_llm.model
             cost = calculate_token_cost(model_name,input_tokens,output_tokens)
 
             # --------------------------------------------

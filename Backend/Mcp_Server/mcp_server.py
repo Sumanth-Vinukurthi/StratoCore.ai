@@ -1,8 +1,7 @@
 from mcp.server.fastmcp import FastMCP
 import requests
-import json,time
+import json
 mcp = FastMCP("Demo Server")
-from typing import Optional
 
 @mcp.tool()
 def get_sensor_data(m_id:str):
@@ -10,7 +9,7 @@ def get_sensor_data(m_id:str):
     if not m_id:
         return "Please provide valid machine ID"
     response = requests.get(
-        f"http://localhost:5000/live-sensors/{m_id}",
+        f"https://stratocore-ml-service-404891787655.asia-south1.run.app/live-sensors/{m_id}",
         timeout=10)
     return json.dumps(response.json())
 

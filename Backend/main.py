@@ -3,7 +3,7 @@ warnings.filterwarnings(
     "ignore",
     message=".*allowed_objects.*"
 )
-import json,time,threading,traceback,re
+import json,time,threading,traceback,re,os
 from datetime import datetime 
 from fastapi import FastAPI,File,UploadFile,Depends,HTTPException
 from pydantic import BaseModel
@@ -11,7 +11,8 @@ from uuid_utils import uuid4
 from Graph.builder import graph
 from langchain_core.messages import HumanMessage,AIMessage
 from fastapi.middleware.cors import CORSMiddleware
-from Services.llm import client,PROJECT_ROOT
+from Services.llm import PROJECT_ROOT,speech_client
+from google.cloud import speech_v2
 from Services.audio_service import text_to_speech
 from Rag.rag_ingestion import rag_ingestion,ingest_graph_rag
 from Services.report_generation import save_text_as_pdf
@@ -28,9 +29,10 @@ from contextlib import asynccontextmanager
 from Tools.mcp_client import initialize_mcp
 from Auth.routes import router as auth_router
 from Auth.dependencies import get_current_user
+from dotenv import load_dotenv
 import truststore
 truststore.inject_into_ssl()
-
+load_dotenv()
 
 # =============== PHOENIX / OPENINFERENCE ====================
 
@@ -197,34 +199,43 @@ async def process_audio(file: UploadFile = File(...)):
         audio_path = PROJECT_ROOT/"Audio"/file.filename
 
         audio_path.parent.mkdir(parents=True, exist_ok=True)
+        audio_bytes = await file.read()
 
-        with open(audio_path, "wb") as f:
-            f.write(await file.read())
-
-        if audio_path.exists():
-
-            with open(audio_path, "rb") as audio:
-                transcript = client.audio.transcriptions.create(
-                    model="azure/genailab-maas-whisper",
-                    file=audio
-                )
-            update_dashboard("voice", "voice_queries")
+        if not audio_bytes:
             update_dashboard("backend", "successful_requests")
-            return JSONResponse(
-                        status_code=200,
-                        content={
-                            "transcript": transcript.text
-                        }
-                    )
-        else:
-            update_dashboard("backend", "successful_requests")
-            return JSONResponse(
-                status_code=404,
-                content={
-                    "transcript": "Audio file not found."
-                }
-            )
+            return JSONResponse(status_code=400, content={"transcript": "Uploaded audio file is empty."})
+
+        LOCATION = "us-central1"
+        client = speech_v2.SpeechClient(
+            client_options={"api_endpoint": f"{LOCATION}-speech.googleapis.com"}
+        )
+        # Configure Google Speech-to-Text V2 with Chirp model
+        config = speech_v2.RecognitionConfig(
+            auto_decoding_config=speech_v2.AutoDetectDecodingConfig(),
+            language_codes=["en-US"],
+            model="chirp_2",  # Google's foundational speech model
+        )
+        request = speech_v2.RecognizeRequest(
+            recognizer=f"projects/{os.getenv("GCP_PROJECT_ID")}/locations/{LOCATION}/recognizers/_",
+            config=config,
+            content=audio_bytes,
+        )
+
+        # Send request to Google's managed endpoint
+        response = client.recognize(request=request)
         
+        # Concatenate transcript results
+        transcript_text = " ".join([result.alternatives[0].transcript for result in response.results])
+
+        update_dashboard("voice", "voice_queries")
+        update_dashboard("backend", "successful_requests")
+        return JSONResponse(
+                    status_code=200,
+                    content={
+                        "transcript": transcript_text
+                    }
+                )
+    
     except Exception as e:
         update_dashboard("backend", "failed_requests")
         print("Error occurred while processing audio:")
@@ -379,6 +390,9 @@ async def main_api(session_id:str,request:ChatApiModel,current_user: User = Depe
 
         # if response.get("token_usage"):
         #     token_usage = response["token_usage"]
+        print("=========================Messgaes in main.py======================")
+        print(response["messages"])
+        print("=========================Messgaes in main.py======================")
 
         with get_db() as db:
             session = ( db.query(ChatSession).filter( ChatSession.session_id == session_id, ChatSession.user_id == current_user.id ).first() )

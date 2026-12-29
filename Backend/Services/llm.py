@@ -1,8 +1,6 @@
-import re,httpx,os
+import os
 import traceback
-from langchain_openai import ChatOpenAI,OpenAIEmbeddings
 from paddleocr import PaddleOCR
-from openai import OpenAI
 from langchain_chroma import Chroma
 from langchain_experimental.graph_transformers import LLMGraphTransformer
 from langchain_neo4j import Neo4jGraph
@@ -12,52 +10,55 @@ from pathlib import Path
 from langchain_core.embeddings import Embeddings
 from dotenv import load_dotenv
 import truststore
+from langchain_google_genai import ChatGoogleGenerativeAI,GoogleGenerativeAIEmbeddings
 truststore.inject_into_ssl()
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+from google.cloud import speech_v2
 
 try:
     
     load_dotenv()
-    API_KEY = os.getenv("API_KEY_FOR_STRATO")
 
-    low_tier = ChatOpenAI(
-        model = "azure/genailab-maas-gpt-4.1-nano",
-        api_key = API_KEY,
-        base_url = "https://genailab.tcs.in",
-        http_client=httpx.Client(verify=False,timeout=60.0),
-        temperature=0
+    low_tier = ChatGoogleGenerativeAI(
+        model = "gemini-3.5-flash-lite",
+        temperature=0,
+        vertexai=True,               
+        project=os.getenv("GCP_PROJECT_ID"),
+        location=os.getenv("GCP_LOCATION")
     )
 
-    mid_tier = ChatOpenAI(
-        model = "azure/genailab-maas-gpt-4.1-mini",
-        api_key = API_KEY,
-        base_url = "https://genailab.tcs.in",
-        http_client=httpx.Client(verify=False,timeout=60.0),
-        temperature=0
+    mid_tier = ChatGoogleGenerativeAI(
+        model = "gemini-3.8-flash",
+        temperature=0,
+        vertexai=True,               
+        project=os.getenv("GCP_PROJECT_ID"),
+        location=os.getenv("GCP_LOCATION")
     )
 
-    top_tier = ChatOpenAI(
-        model = "azure/genailab-maas-gpt-4.1",
-        api_key = API_KEY,
-        base_url = "https://genailab.tcs.in",
-        http_client=httpx.Client(verify=False,timeout=60.0),
-        temperature=0
+    top_tier = ChatGoogleGenerativeAI(
+        model = "gemini-3.1-pro-preview",
+        temperature=0,
+        vertexai=True,               
+        project=os.getenv("GCP_PROJECT_ID"),
+        location=os.getenv("GCP_LOCATION")
     )
 
-    client = OpenAI(
-        api_key= API_KEY,
-        base_url="https://genailab.tcs.in",
-        http_client=httpx.Client(verify=False, timeout=60.0),
-        timeout=60.0
+    speech_client = speech_v2.SpeechClient()
+
+    embedding_model_for_cache = GoogleGenerativeAIEmbeddings(
+        model="text-embedding-004",  
+        vertexai=True,               
+        project=os.getenv("GCP_PROJECT_ID"),
+        location=os.getenv("GCP_LOCATION"),
+        task_type="SEMANTIC_SIMILARITY"
     )
 
-    embedding_model = OpenAIEmbeddings(
-        api_key= API_KEY,
-        base_url="https://genailab.tcs.in",
-        model = "azure/genailab-maas-text-embedding-3-large",
-        http_client=httpx.Client(verify=False, timeout=60.0),
-        timeout=60.0
-    )
+    embedding_model = GoogleGenerativeAIEmbeddings(
+            model="text-embedding-004",  
+            vertexai=True,               
+            project=os.getenv("GCP_PROJECT_ID"),
+            location=os.getenv("GCP_LOCATION")
+        )
 
     class MiniLMEmbeddings(Embeddings):
 
@@ -77,7 +78,7 @@ try:
 
     cache_store = Chroma(
                 collection_name="semantic_cache",
-                embedding_function=embedding_function,
+                embedding_function=embedding_model_for_cache,
                 persist_directory="Semantic_Caching/chroma_cache"
             )
 
@@ -94,12 +95,12 @@ try:
             persist_directory="chroma_db"
         )
 
-    kgraph = Neo4jGraph(url="bolt://127.0.0.1:7687", username="neo4j", password="Hanuman@123", database="graph-db",)
+    kgraph = Neo4jGraph(url=os.getenv("neo4j_url"), username=os.getenv("neo4j_username"), password=os.getenv("neo4j_password"), database=os.getenv("neo4j_db_name"))
     transformer = LLMGraphTransformer(llm=low_tier, ignore_tool_usage=True)
     print("Neo4j and transformer initialized")
 
     reranker = JinaRerank(
-        jina_api_key="jina_a18fb067975f48a19b746bcde97c88d80MTjgfOAQyWC7BaSMFK3shq-dYKH",
+        jina_api_key=os.getenv("JINA_RERANKER_API_KEY"),
         model="jina-reranker-v2-base-multilingual",
         top_n=3)
     

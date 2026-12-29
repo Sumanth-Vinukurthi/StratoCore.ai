@@ -1,13 +1,25 @@
-import uuid,httpx
+import uuid,os
 from datetime import datetime, timezone
 from Services.llm import cache_store
-from langchain_chroma import Chroma
-from sentence_transformers import SentenceTransformer
-from langchain_openai import ChatOpenAI,OpenAIEmbeddings
-from langchain_core.embeddings import Embeddings
 import truststore,time
+# from langchain_chroma import Chroma
+# from langchain_google_genai import GoogleGenerativeAIEmbeddings
 truststore.inject_into_ssl()
+# from dotenv import load_dotenv
+# load_dotenv()
+# embedding_model = GoogleGenerativeAIEmbeddings(
+#         model="text-embedding-004",  
+#         vertexai=True,               
+#         project=os.getenv("GCP_PROJECT_ID"),
+#         location=os.getenv("GCP_LOCATION"),
+#         task_type="SEMANTIC_SIMILARITY"
+#     )
 
+# cache_store = Chroma(
+#                 collection_name="semantic_cache",
+#                 embedding_function=embedding_model,
+#                 persist_directory="chroma_cache"
+#             )
 
 def add_to_cache(query: str, response: str):
     print("cached")
@@ -51,7 +63,9 @@ def get_cached_response(query: str):
 
             continue
 
-        if score <= 0.7:
+        print("Cached response :",doc.page_content,score)
+
+        if score <= 0.2:
 
             print("Found cached response")
 

@@ -129,8 +129,6 @@ do this asap summu:
 Cache TTL
 Audio output like chatgpt
 
-sk-k604yigQFNx-QNtZG_96dA
-
 ### Maybe
 
 1. 🧠 AI Jury / disagreement-driven reasoning

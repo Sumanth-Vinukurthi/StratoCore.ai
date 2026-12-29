@@ -52,5 +52,47 @@
         "feedback": "Incorrect answer",
         "comment": null,
         "timestamp": "2026-08-28T14:58:06.531087"
+    },
+    {
+        "session_id": "9f32ac05-393c-4fae-a285-ddc57c9505a2",
+        "feedback": "helpful",
+        "comment": null,
+        "timestamp": "2026-11-06T22:04:42.581344"
+    },
+    {
+        "session_id": "419b1d2c-e2d5-4045-aa44-d188669c1db2",
+        "feedback": "helpful",
+        "comment": null,
+        "timestamp": "2026-11-07T19:53:43.650664"
+    },
+    {
+        "session_id": "0ae32ef7-1680-483e-bcfc-b2d1c10ec9bb",
+        "feedback": "helpful",
+        "comment": null,
+        "timestamp": "2026-11-11T22:25:21.205152"
+    },
+    {
+        "session_id": "932a3238-a5ff-49c2-bcea-cf81ff614229",
+        "feedback": "Poor explanation",
+        "comment": null,
+        "timestamp": "2026-11-12T22:24:45.668954"
+    },
+    {
+        "session_id": "d48bb015-9027-4845-bfae-d7441bb2c413",
+        "feedback": "helpful",
+        "comment": null,
+        "timestamp": "2026-12-29T15:36:27.406328"
+    },
+    {
+        "session_id": "d48bb015-9027-4845-bfae-d7441bb2c413",
+        "feedback": "Poor explanation",
+        "comment": null,
+        "timestamp": "2026-12-29T15:36:50.947101"
+    },
+    {
+        "session_id": "07859629-afb0-44ab-8797-89bcc77782e5",
+        "feedback": "Missing information",
+        "comment": null,
+        "timestamp": "2026-12-29T15:46:01.117319"
     }
 ]

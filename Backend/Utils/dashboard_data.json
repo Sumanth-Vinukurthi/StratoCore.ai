@@ -1,55 +1,55 @@
 {
     "backend": {
-        "total_requests": 1106,
-        "successful_requests": 1052,
-        "failed_requests": 16,
-        "active_sessions": 16
+        "total_requests": 1720,
+        "successful_requests": 1610,
+        "failed_requests": 22,
+        "active_sessions": 23
     },
     "chat": {
-        "total_queries": 176,
-        "text_queries": 204,
+        "total_queries": 279,
+        "text_queries": 309,
         "reports_generated": 8,
-        "interrupts_triggered": 63
+        "interrupts_triggered": 82
     },
     "voice": {
-        "voice_queries": 12,
+        "voice_queries": 16,
         "output_voice": 5
     },
     "documents": {
-        "documents_uploaded": 20,
+        "documents_uploaded": 46,
         "ocr_processed": 0
     },
     "retrieval": {
-        "vector_searches": 88,
-        "graph_searches": 88,
-        "tool_calls": 88,
+        "vector_searches": 108,
+        "graph_searches": 109,
+        "tool_calls": 107,
         "hybrid_rag_calls": 75,
-        "citations_generated": 88
+        "citations_generated": 108
     },
     "llm": {
-        "guardrail_calls": 204,
-        "entity_extraction_calls": 99,
-        "final_answer_generation_calls": 63,
-        "retry_count": 27
+        "guardrail_calls": 310,
+        "entity_extraction_calls": 128,
+        "final_answer_generation_calls": 80,
+        "retry_count": 40
     },
     "guardrails": {
-        "prompt_injection_or_jailbreak": 1,
-        "toxicity_detected": 0,
-        "profanity_detected": 0,
-        "pii_masked": 40
+        "prompt_injection_or_jailbreak": 5,
+        "toxicity_detected": 4,
+        "profanity_detected": 2,
+        "pii_masked": 50
     },
     "feedback": {
-        "helpful": 5,
+        "helpful": 9,
         "incorrect_answer": 1,
         "hallucination": 1,
-        "missing_information": 1,
-        "poor_explanation": 1,
+        "missing_information": 2,
+        "poor_explanation": 3,
         "other": 0
     },
     "type_of_requests": {
-        "greeting": 24,
-        "out_of_scope": 14,
-        "in_domain": 27,
-        "in_memory": 2
+        "greeting": 58,
+        "out_of_scope": 16,
+        "in_domain": 45,
+        "in_memory": 13
     }
 }

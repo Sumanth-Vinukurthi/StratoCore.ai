@@ -11,19 +11,17 @@ import json,time, traceback
 import uuid,requests
 from Graph.state import AgentState
 from Services.guardrail import guard
-from Services.llm import vector_store,kgraph,low_tier,reranker
+from Services.llm import vector_store,low_tier,reranker#,kgraph
 from Services.llm_retry import invoke_llm_with_retry
 from Utils.dashboard import update_dashboard
 from Utils.prompts import System_prompt_for_query_rewrite,System_prompt_for_Guardrails_2,System_prompt_for_insights
-from Utils.prompts import System_prompt_for_rag_system,System_prompt_for_Entity_Extraction_2
+from Utils.prompts import System_prompt_for_rag_system,System_prompt_for_Entity_Extraction_3
 from langchain_core.messages import AIMessage, HumanMessage,SystemMessage
 from langgraph.constants import Send
 from langgraph.graph import END
 from langchain_core.documents import Document
 from langgraph.prebuilt import ToolNode
 from langgraph.types import interrupt
-from ML_prediction.detectanomaly import predict_anomaly
-from ML_classifier.classify_query import classify_query
 from Semantic_Caching.caching import get_cached_response,add_to_cache
 from Tools import mcp_client
 from langchain_core.messages import RemoveMessage
@@ -50,16 +48,6 @@ def guardrail_node(state: AgentState):
             return {"messages": AIMessage(content="Message not allowed"),
                     "graph_flow": [{"node": "guardrail", "operation": "Safety check failed; query blocked."}]}
         else:
-            # ML_response = classify_query(query)
-            # print("ML Response :",ML_response["prediction"])
-            # if ML_response["prediction"]=="GREETING":
-            #     cached_response = get_cached_response(query)
-            #     update_dashboard("type_of_requests", "greeting")
-            #     if cached_response:
-            #         return {"messages":AIMessage(content=cached_response.get("response"))}
-            # elif ML_response["prediction"]=="OUT_OF_DOMAIN":
-            #     update_dashboard("type_of_requests", "out_of_scope")
-            #     return {"messages": AIMessage(content=f"Please ask questions related to Manufacturing Machine issues.")}
             cached_response = get_cached_response(query)
             if cached_response:
                 update_dashboard("type_of_requests", "greeting")
@@ -133,10 +121,14 @@ def entity_extraction_node(state: AgentState):
         print("Entity Extraction Node Invoked")
         # query = state["messages"][-1].content
         update_dashboard("llm", "entity_extraction_calls")
+        if state["intent"]=="IN_MEMORY":
+            var = "Now answer this memory based question using previous context if poosible."
+        else:
+            var = ""
         print("LLM invoked in Entity Extraction Node")
         start_time = time.perf_counter()
         llm_response,token_usage = invoke_llm_with_retry([
-                                                SystemMessage(content=System_prompt_for_Entity_Extraction_2)
+                                                SystemMessage(content=System_prompt_for_Entity_Extraction_3 + var)
                                             ]+ state["messages"],node="EntityExtraction")
         print(f"Entity extraction took {time.perf_counter() - start_time:.3f} seconds")
         if llm_response is None:
@@ -159,10 +151,10 @@ def entity_extraction_node(state: AgentState):
                 "args": args,
                 "id": str(uuid.uuid4())
             }]
-        old_message_id = state["messages"][-1].id
+        # old_message_id = state["messages"][-1].id
         new_messages = [
-            RemoveMessage(id=old_message_id),
-            HumanMessage(content=response["rewritten_query"]),
+            # RemoveMessage(id=old_message_id),
+            # HumanMessage(content=response["rewritten_query"]),
             AIMessage(
                 content="",
                 tool_calls=tool_calls
@@ -270,6 +262,10 @@ def graph_rag_retrieval(state: AgentState):
         update_dashboard("retrieval", "graph_searches")
         return {"graph_data": get_root_cause_chain(robot_id),
                 "graph_flow": [{"node": "graph_rag_retrieval", "operation": f"Graph RAG: Retrieved root-cause chain events for robot '{robot_id}'."}]}
+        # return {"graph_data": [Document(page_content = "Did not find relevant nodes from Graph",
+        #                                 metadata = {"source":"graph_rag"})],
+        #         "graph_flow": [{"node": "graph_rag_retrieval", "operation": f"Graph RAG: Retrieved root-cause chain events for robot '{robot_id}'."}]}
+       
     except Exception as e:
         print("\n" + "=" * 100)
         print("Error in Graph RAG Retrieval node : ")
@@ -385,42 +381,34 @@ def llm_node_for_rag(state: AgentState):
     answer = interrupt("Do you want me to generate a Report?")
     try:
         print("LLM Node for RAG Invoked")
-        sensors = None
-        machine = None
         prediction = None
-        if state.get("machine_id"):
-            machine = state["machine_id"]
-            response = requests.get(
-                f"http://localhost:5000/machine-sensors/{machine}",
-                timeout=10
-            )
-            sensors = response.json()["sensors"]
-        if sensors is not None and machine is not None:
-            response = predict_anomaly(machine,sensors)
-            if response == -1:
-                prediction = f"Anomaly detected for sensors of Machine id {machine}"
-            else:
-                prediction = f"No Anomaly detected for sensors of Machine id {machine}"
         ############# Anonymizing data before reaching LLM ##############
         docs,final_docs = state["final_docs"],[]
-        for chunk in docs:
+        for chunk in docs:  
             if type(chunk)==str:
                 mask_data = guard.mask_pii(chunk)
                 final_docs.append(mask_data)
             else:
                 final_docs.append(chunk)
+        # Anomaly Detection from ML Model for Machine 
+        ML_Prediction = Prediction = None
+        API_Response = requests.post(f"https://stratocore-ml-service-404891787655.asia-south1.run.app/predict/{state["machine_id"]}",timeout=10)
+        if API_Response.status_code == 200:
+            API_Response = API_Response.json()
+            ML_Prediction = API_Response.get("anomaly")
+            Prediction = f"Anomaly Detection prediction by ML Model : {API_Response.get("response")}"
         if state.get("rewritten"):
             question=state["rewritten"]["query"]
         query = HumanMessage(content=f"""Please answer the below questions using the below chunk please be grounded never answer from your knowledge
                     Question : {question}
                     Chunks Retrieved : {final_docs}
-                    Anomaly detection by ML model for sensors : {prediction} 
+                    {Prediction}
                     """)
-        print("LLM invoked in RAG Description Node")
         if answer:
             prompt = System_prompt_for_rag_system
         else:
             prompt = System_prompt_for_insights
+        print("LLM invoked in RAG Description Node")
         start_time_llm = time.perf_counter()
         response,token_usage = invoke_llm_with_retry([
                                             SystemMessage(content=prompt),
@@ -431,12 +419,14 @@ def llm_node_for_rag(state: AgentState):
         if response is None:
             return {"messages": AIMessage(content="An error occurred please try again later !"),
                     "graph_flow": [{"node": "llm_node_for_rag", "operation": "RAG LLM: Generation failed."}]}
-        # start_time_llm = time.perf_counter()
-        # doc = reranker.compress_documents(documents=[Document(page_content=response.content)],query=question)
-        # print(f"Answer relevancy took {time.perf_counter() - start_time_llm:.3f} seconds")
-        # answer_relevancy = doc[0].metadata["relevance_score"] * 100
-        # print("answer_relevancy :",answer_relevancy)
+
+        if isinstance(response.content,list):
+            if len(response.content)>0:
+                response.content = response.content[0].get("text","")
+            else:
+                response.content="Please try after some time"
         validation = guard.validate_text(response.content)
+        print(validation)
         if not validation["allowed"]:
             return {"messages":AIMessage(content="Please try after some time"),
                     "token_usage":{"input_tokens":state["token_usage"]["input_tokens"]+token_usage["input_tokens"],
@@ -450,7 +440,7 @@ def llm_node_for_rag(state: AgentState):
                                 "output_tokens":state["token_usage"]["output_tokens"]+token_usage["output_tokens"],
                                 "total_tokens":state["token_usage"]["total_tokens"]+token_usage["total_tokens"],
                                 "cost":state["token_usage"]["cost"]+token_usage["cost"]},
-                "graph_flow": [{"node": "llm_node_for_rag", "operation": f"RAG LLM: Generated final response (Report requested: {answer}) with ML anomaly check result: '{prediction}'."}]}  
+                "graph_flow": [{"node": "llm_node_for_rag", "operation": f"RAG LLM: Generated final response (Report requested: {answer}) with ML anomaly check result: '{ML_Prediction}'."}]}  
     
     except Exception as e:
         print("\n" + "=" * 100)
@@ -459,13 +449,3 @@ def llm_node_for_rag(state: AgentState):
         print("=" * 100 + "\n")
         return {"messages": AIMessage(content="An error occurred please try again later !"),
                 "graph_flow": [{"node": "llm_node_for_rag", "operation": f"RAG LLM node failed: {str(e)}."}]}
-
-
-
-    
-
-
-
-
-### entity extraction pop
-### 
